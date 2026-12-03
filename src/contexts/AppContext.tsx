@@ -43,13 +43,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async (fresh?: unknown) => {
     try {
-      setError(null);
       const d = await api<{ categories: Category[]; countries: Country[]; settings: Settings; banners: Banner[] }>(`catalog?action=bootstrap${fresh === true ? `&v=${Date.now()}` : ''}`, { anon: true });
       setCategories(d.categories);
       setCountries(d.countries);
       setSettings(d.settings);
       setBanners(d.banners);
       if (!d.countries.some((c) => c.code === (localStorage.getItem('pz_country') || 'TR'))) setCountryState('TR');
+      setError(null);
     } catch (e) {
       setError(errMsg(e));
     } finally {
@@ -150,6 +150,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Bağlam ve hook aynı modülde tutulur; Fast Refresh yalnızca bileşen ihracını sınırlar.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useApp() {
   const v = useContext(Ctx);
   if (!v) throw new Error('useApp must be used inside AppProvider');

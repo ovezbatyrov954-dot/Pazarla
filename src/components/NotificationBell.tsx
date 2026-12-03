@@ -46,9 +46,11 @@ export default function NotificationBell() {
   const box = useRef<HTMLDivElement>(null);
   const seen = useRef<Set<string> | null>(null);
   const openRef = useRef(false);
-  openRef.current = open;
   const pathRef = useRef(loc.pathname);
-  pathRef.current = loc.pathname;
+  useEffect(() => {
+    openRef.current = open;
+    pathRef.current = loc.pathname;
+  }, [open, loc.pathname]);
 
   const load = useCallback(async (announce: boolean) => {
     try {
@@ -72,6 +74,8 @@ export default function NotificationBell() {
   }, [toast]);
 
   useEffect(() => {
+    // Açılışta ilk yükleme dış sistemle (ağ) senkronizasyondur; sonuç state'e yazılır.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load(false);
     const onSignal = () => load(true);
     window.addEventListener('pz:msg', onSignal);
@@ -87,6 +91,8 @@ export default function NotificationBell() {
 
   // Sayfa değişince (ör. sohbet okununca) sayaç güncellensin ve açık liste kapansın
   useEffect(() => {
+    // Sayfa değişince açık liste kapanır; sayaç kısa gecikmeyle yenilenir.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOpen(false);
     const t = window.setTimeout(() => load(false), 1200);
     return () => window.clearTimeout(t);

@@ -23,7 +23,7 @@ document.addEventListener('dragstart', (e) => {
 // PWA: "ana ekrana ekle" istemini yakala; alt bilgideki düğme bunu kullanır.
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
-  (window as any).__pzInstall = e;
+  (window as Window & { __pzInstall?: Event }).__pzInstall = e;
   window.dispatchEvent(new Event('pz:install'));
 });
 

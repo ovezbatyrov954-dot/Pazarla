@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- reklam bileşeni yardımcı sabit ve hook'larını da dışa aktarır */
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
