@@ -1,144 +1,124 @@
 -- Pazarla: tek parça veritabanı şeması
--- Tekrar çalıştırmak güvenlidir (IF NOT EXISTS, ON CONFLICT, RLS politikaları yeniden kurulur).
+-- Tekrar çalıştırmak güvenlidir. Tablolar zaten varsa eksik kolonlar eklenir, mevcut veri silinmez.
 -- Uygulama veritabanına yalnızca sunucu tarafında servis anahtarıyla erişir; tarayıcı rolleri (anon, authenticated)
 -- yalnızca aşağıda açıkça verilen okuma izinlerini kullanabilir.
 
 begin;
 
--- Kullanıcı profilleri (api/_lib.js ensureProfile)
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  full_name text,
-  phone text,
-  show_phone boolean not null default true,
-  whatsapp boolean not null default false,
-  avatar_url text,
-  country_code text not null default 'TR',
-  city_id integer,
-  city_name text,
-  bio text,
-  is_admin boolean not null default false,
-  is_blocked boolean not null default false,
-  block_reason text,
-  is_suspicious boolean not null default false,
-  rt_key text unique,
-  listings_created integer not null default 0,
-  created_at timestamptz not null default now()
-);
+create table if not exists public.profiles (id uuid primary key references auth.users(id) on delete cascade);
+alter table public.profiles
+  add column if not exists email text,
+  add column if not exists full_name text,
+  add column if not exists phone text,
+  add column if not exists show_phone boolean not null default true,
+  add column if not exists whatsapp boolean not null default false,
+  add column if not exists avatar_url text,
+  add column if not exists country_code text not null default 'TR',
+  add column if not exists city_id integer,
+  add column if not exists city_name text,
+  add column if not exists bio text,
+  add column if not exists is_admin boolean not null default false,
+  add column if not exists is_blocked boolean not null default false,
+  add column if not exists block_reason text,
+  add column if not exists is_suspicious boolean not null default false,
+  add column if not exists rt_key text unique,
+  add column if not exists listings_created integer not null default 0,
+  add column if not exists created_at timestamptz not null default now();
 
--- Yönetici kurulum kaydı, PayTR bilgisi gibi gizli değerler (yalnızca sunucu okur)
-create table if not exists public.app_secrets (
-  key text primary key,
-  value text not null,
-  updated_at timestamptz not null default now()
-);
+create table if not exists public.app_secrets (key text primary key);
+alter table public.app_secrets
+  add column if not exists value text not null default '',
+  add column if not exists updated_at timestamptz not null default now();
 
--- Site ayarları (api/_lib.js getSettings)
-create table if not exists public.settings (
-  key text primary key,
-  value jsonb not null,
-  updated_at timestamptz not null default now()
-);
+create table if not exists public.settings (key text primary key);
+alter table public.settings
+  add column if not exists value jsonb not null default '{}'::jsonb,
+  add column if not exists updated_at timestamptz not null default now();
 
--- İstek sınırlama (api/_lib.js rateLimit)
-create table if not exists public.rate_limits (
-  key text primary key,
-  count integer not null default 0,
-  reset_at timestamptz not null default now()
-);
+create table if not exists public.rate_limits (key text primary key);
+alter table public.rate_limits
+  add column if not exists count integer not null default 0,
+  add column if not exists reset_at timestamptz not null default now();
 
--- Bildirimler (api/_lib.js notify)
-create table if not exists public.notifications (
-  id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  data text not null,
-  is_read boolean not null default false,
-  created_at timestamptz not null default now()
-);
+create table if not exists public.notifications (id bigint generated always as identity primary key);
+alter table public.notifications
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists data text not null default '',
+  add column if not exists is_read boolean not null default false,
+  add column if not exists created_at timestamptz not null default now();
 create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
 
--- Katalog: ülkeler, şehirler, ilçeler, kategoriler, duyurular (api/catalog.js)
-create table if not exists public.countries (
-  code text primary key check (code ~ '^[A-Z]{2}$'),
-  name text not null,
-  currency text not null,
-  currency_symbol text not null,
-  phone_prefix text not null,
-  region_label text not null default 'Şehir',
-  district_label text not null default 'İlçe',
-  is_active boolean not null default true
-);
+create table if not exists public.countries (code text primary key);
+alter table public.countries
+  add column if not exists name text not null default '',
+  add column if not exists currency text not null default 'TRY',
+  add column if not exists currency_symbol text not null default '₺',
+  add column if not exists phone_prefix text not null default '',
+  add column if not exists region_label text not null default 'Şehir',
+  add column if not exists district_label text not null default 'İlçe',
+  add column if not exists is_active boolean not null default true;
 
-create table if not exists public.cities (
-  id integer primary key,
-  name text not null,
-  country_code text not null references public.countries(code),
-  sort_order integer not null default 0
-);
+create table if not exists public.cities (id integer primary key);
+alter table public.cities
+  add column if not exists name text not null default '',
+  add column if not exists country_code text references public.countries(code),
+  add column if not exists sort_order integer not null default 0;
 
-create table if not exists public.districts (
-  id integer primary key,
-  name text not null,
-  city_id integer not null references public.cities(id) on delete cascade
-);
+create table if not exists public.districts (id integer primary key);
+alter table public.districts
+  add column if not exists name text not null default '',
+  add column if not exists city_id integer references public.cities(id) on delete cascade;
 
-create table if not exists public.categories (
-  id integer primary key,
-  parent_id integer references public.categories(id) on delete cascade,
-  slug text not null unique,
-  name text not null,
-  icon text,
-  color text,
-  sort_order integer not null default 0,
-  filters jsonb
-);
+create table if not exists public.categories (id integer primary key);
+alter table public.categories
+  add column if not exists parent_id integer references public.categories(id) on delete cascade,
+  add column if not exists slug text unique,
+  add column if not exists name text not null default '',
+  add column if not exists icon text,
+  add column if not exists color text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists filters jsonb;
 
-create table if not exists public.banners (
-  id integer generated by default as identity primary key,
-  title text not null,
-  subtitle text,
-  image_url text,
-  link_url text,
-  cta_label text,
-  sort_order integer not null default 0,
-  is_active boolean not null default true
-);
+create table if not exists public.banners (id integer generated by default as identity primary key);
+alter table public.banners
+  add column if not exists title text not null default '',
+  add column if not exists subtitle text,
+  add column if not exists image_url text,
+  add column if not exists link_url text,
+  add column if not exists cta_label text,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists is_active boolean not null default true;
 
--- İlanlar (api/_lib.js CARD_COLS, toCard, spamFlags)
-create table if not exists public.listings (
-  id bigint generated by default as identity primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  title text not null,
-  description text not null default '',
-  price numeric(14,2) not null default 0,
-  currency text not null default 'TRY',
-  category_id integer not null references public.categories(id),
-  subcategory_id integer references public.categories(id),
-  country_code text not null references public.countries(code),
-  city_id integer references public.cities(id),
-  district_id integer references public.districts(id),
-  city_name text,
-  district_name text,
-  condition text not null default 'used' check (condition in ('new', 'used')),
-  images jsonb not null default '[]'::jsonb,
-  attributes jsonb not null default '{}'::jsonb,
-  status text not null default 'pending' check (
-    status in ('active', 'pending', 'pending_payment', 'rejected', 'passive', 'under_review', 'suspended')
-  ),
-  reject_reason text,
-  view_count integer not null default 0,
-  is_paid boolean not null default false,
-  featured_until timestamptz,
-  showcase_until timestamptz,
-  published_at timestamptz,
-  created_at timestamptz not null default now()
-);
+create table if not exists public.listings (id bigint generated by default as identity primary key);
+alter table public.listings
+  add column if not exists user_id uuid references auth.users(id) on delete cascade,
+  add column if not exists title text not null default '',
+  add column if not exists description text not null default '',
+  add column if not exists price numeric(14,2) not null default 0,
+  add column if not exists currency text not null default 'TRY',
+  add column if not exists category_id integer references public.categories(id),
+  add column if not exists subcategory_id integer references public.categories(id),
+  add column if not exists country_code text references public.countries(code),
+  add column if not exists city_id integer references public.cities(id),
+  add column if not exists district_id integer references public.districts(id),
+  add column if not exists city_name text,
+  add column if not exists district_name text,
+  add column if not exists condition text not null default 'used',
+  add column if not exists images jsonb not null default '[]'::jsonb,
+  add column if not exists attributes jsonb not null default '{}'::jsonb,
+  add column if not exists status text not null default 'pending',
+  add column if not exists reject_reason text,
+  add column if not exists view_count integer not null default 0,
+  add column if not exists is_paid boolean not null default false,
+  add column if not exists featured_until timestamptz,
+  add column if not exists showcase_until timestamptz,
+  add column if not exists published_at timestamptz,
+  add column if not exists created_at timestamptz not null default now();
+
 create index if not exists listings_status_idx on public.listings (status, published_at desc);
 create index if not exists listings_user_idx on public.listings (user_id);
 create index if not exists listings_category_idx on public.listings (category_id, subcategory_id);
 
--- Satırlarda RLS her tabloda açık. Sunucu servis anahtarıyla RLS'i atlar.
 alter table public.profiles enable row level security;
 alter table public.app_secrets enable row level security;
 alter table public.settings enable row level security;
@@ -151,7 +131,6 @@ alter table public.categories enable row level security;
 alter table public.banners enable row level security;
 alter table public.listings enable row level security;
 
--- Önceki izinleri temizle, sonra yalnızca gereken okumaları ver
 revoke all on all tables in schema public from anon, authenticated;
 
 grant select on public.countries, public.cities, public.districts, public.categories to anon, authenticated;
@@ -175,19 +154,16 @@ create policy profiles_select_own on public.profiles for select to authenticated
 drop policy if exists notifications_select_own on public.notifications;
 create policy notifications_select_own on public.notifications for select to authenticated using ((select auth.uid()) = user_id);
 
--- Servis rolü sunucu işlemleri için tam yetkiye sahip
 grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
 grant all on all sequences in schema public to service_role;
 
--- Görsel depoları (sunucu yükler; bucket'lar herkese açık okunur)
 insert into storage.buckets (id, name, public) values
   ('listing-photos', 'listing-photos', true),
   ('avatars', 'avatars', true),
   ('banners', 'banners', true)
 on conflict (id) do nothing;
 
--- Başlangıç verisi: Türkiye. Kategoriler, şehirler ve ilçeler için repodaki supabase/2-veriler.sql gerekir.
 insert into public.countries (code, name, currency, currency_symbol, phone_prefix, region_label, district_label, is_active)
 values ('TR', 'Türkiye', 'TRY', '₺', '+90', 'İl', 'İlçe', true)
 on conflict (code) do nothing;
