@@ -223,49 +223,6 @@ function ProfileTab() {
       setBusy(false);
     }
   };
-function ProfileTab() {
-  const { profile, user, refresh, signOut } = useAuth();
-  const { toast, country } = useApp();
-  const nav = useNavigate();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState(profile?.full_name || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
-  const [showPhone, setShowPhone] = useState(profile?.show_phone ?? true);
-  const [whatsapp, setWhatsapp] = useState(profile?.whatsapp ?? false);
-  const [cityId, setCityId] = useState<number | null>(profile?.city_id ?? null);
-  const [bio, setBio] = useState(profile?.bio || '');
-  const [errors, setErrors] = useState<Record<string, string | null>>({});
-  const [busy, setBusy] = useState(false);
-  const [avatarBusy, setAvatarBusy] = useState(false);
-  const [pw, setPw] = useState('');
-  const [pw2, setPw2] = useState('');
-  const [pwErr, setPwErr] = useState<string | null>(null);
-  const [pwBusy, setPwBusy] = useState(false);
-  const [delOpen, setDelOpen] = useState(false);
-  const [confirm, setConfirm] = useState('');
-  const [delErr, setDelErr] = useState<string | null>(null);
-  const [delBusy, setDelBusy] = useState(false);
-  const { cities } = useCities(profile?.country_code || country);
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const er: Record<string, string | null> = {};
-    if (name.trim().length < 2) er.name = 'Adınızı ve soyadınızı girin.';
-    const digits = phone.replace(/\D/g, '');
-    if (phone.trim() && (digits.length < 10 || digits.length > 15)) er.phone = 'Geçerli bir telefon numarası girin (örn. 0532 123 45 67).';
-    setErrors(er);
-    if (Object.values(er).some(Boolean)) return;
-    setBusy(true);
-    try {
-      await api('user?action=profile', { method: 'PUT', body: { full_name: name.trim(), phone: phone.trim(), show_phone: showPhone, whatsapp, city_id: cityId, bio } });
-      await refresh();
-      toast('Profiliniz güncellendi.');
-    } catch (err) {
-      toast(errMsg(err), 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const onAvatar = async (file: File) => {
     setAvatarBusy(true);
