@@ -20,7 +20,7 @@ interface Opts {
 }
 
 // Tüm veri okuma/yazma işlemleri sunucu API'sinden geçer; oturum belirteci Authorization başlığıyla gönderilir.
-export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
+export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = {};
   if (!opts.anon) {
     const { data } = await supabase.auth.getSession();
@@ -40,15 +40,25 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     if ((e as Error)?.name === 'AbortError') throw e;
     throw new ApiError('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.', 0, 'NETWORK');
   }
-  let json: any = null;
+  let json: unknown = null;
   try {
     json = await res.json();
   } catch {
-    /* gövde yok */
+    /* gövde yok veya JSON değil */
   }
+  const isObject = json !== null && typeof json === 'object';
+  const payload = (isObject ? json : {}) as { error?: string; detail?: string; code?: string };
   if (!res.ok) {
-    const msg = json?.error || (res.status === 413 ? 'Dosya çok büyük.' : 'Bir hata oluştu. Lütfen tekrar deneyin.');
-    throw new ApiError(json?.detail ? `${msg} (${json.detail})` : msg, res.status, json?.code, json || undefined);
+    const msg = payload.error || (res.status === 413 ? 'Dosya çok büyük.' : 'Bir hata oluştu. Lütfen tekrar deneyin.');
+    throw new ApiError(
+      payload.detail ? `${msg} (${payload.detail})` : msg,
+      res.status,
+      payload.code,
+      isObject ? (json as Record<string, unknown>) : undefined,
+    );
+  }
+  if (!isObject) {
+    throw new ApiError('Sunucudan beklenen yanıt alınamadı. Lütfen tekrar deneyin.', res.status, 'BAD_RESPONSE');
   }
   return json as T;
 }

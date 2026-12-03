@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components -- konum seçici hook'ları aynı modülde tutulur */
 import { useEffect, useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import type { City, District } from '../lib/types';
@@ -19,6 +20,8 @@ export function useCities(code: string) {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let on = true;
+    // Ülke değişince yükleme durumu hemen gösterilmeli; istek bu effect'in yaşam döngüsüne bağlıdır.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     getCities(code)
       .then((c) => on && setCities(c))
@@ -35,6 +38,7 @@ export function useDistricts(cityId: number | null) {
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     if (!cityId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- seçim kaldırıldığında ilçe listesi temizlenir
       setDistricts([]);
       return;
     }

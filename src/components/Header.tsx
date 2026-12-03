@@ -20,6 +20,8 @@ export default function Header() {
   const onSearchPage = loc.pathname.startsWith('/ilanlar') || loc.pathname.startsWith('/kategori');
 
   useEffect(() => {
+    // Rota değişince arama kutusu URL'deki sorguyla eşitlenir.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setQ(onSearchPage ? sp.get('q') || '' : '');
     setOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
