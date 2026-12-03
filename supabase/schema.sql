@@ -119,6 +119,68 @@ create index if not exists listings_status_idx on public.listings (status, publi
 create index if not exists listings_user_idx on public.listings (user_id);
 create index if not exists listings_category_idx on public.listings (category_id, subcategory_id);
 
+create table if not exists public.favorites (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  listing_id bigint not null references public.listings(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, listing_id)
+);
+
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  listing_id bigint references public.listings(id) on delete set null,
+  buyer_id uuid not null references auth.users(id) on delete cascade,
+  seller_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (listing_id, buyer_id)
+);
+
+create table if not exists public.messages (
+  id bigint generated always as identity primary key,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  body text not null,
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_conversation_idx on public.messages (conversation_id, id);
+
+create table if not exists public.reports (
+  id bigint generated always as identity primary key,
+  reporter_id uuid not null references auth.users(id) on delete cascade,
+  listing_id bigint references public.listings(id) on delete cascade,
+  reason text not null,
+  details text,
+  status text not null default 'open',
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists reports_status_idx on public.reports (status, created_at desc);
+
+create table if not exists public.payments (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  listing_id bigint references public.listings(id) on delete set null,
+  merchant_oid text not null unique,
+  type text not null,
+  amount numeric(14,2) not null,
+  currency text not null default 'TRY',
+  days integer,
+  status text not null default 'pending',
+  failed_reason text,
+  test_mode boolean not null default false,
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create index if not exists payments_user_idx on public.payments (user_id, created_at desc);
+
+alter table public.favorites enable row level security;
+alter table public.conversations enable row level security;
+alter table public.messages enable row level security;
+alter table public.reports enable row level security;
+alter table public.payments enable row level security;
+
 alter table public.profiles enable row level security;
 alter table public.app_secrets enable row level security;
 alter table public.settings enable row level security;
